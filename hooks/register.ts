@@ -484,13 +484,14 @@ export const register: Register = on => {
     }
   })
 
+  // Claude Code checks a hook's own `result` against the tool's output schema (a string or
+  // content blocks) and sets `text` and `isError` itself. A hook refuses with `deny`, which
+  // the model reads as an error result.
   on('tool.call', { tool: 'mcp__ci-pipeline-status__watch_pipeline' }, async ($, e) => {
     try {
-      const text = await watch($, (e.url ?? e.folder ?? '').trim())
-      return { result: { text }, text }
+      return { result: await watch($, (e.url ?? e.folder ?? '').trim()) }
     } catch (error) {
-      const text = `Cannot watch a pipeline: ${errorText(error)}`
-      return { result: { text }, text, isError: true }
+      return { deny: `Cannot watch a pipeline: ${errorText(error)}` }
     }
   })
 

@@ -428,3 +428,26 @@ test('credentials in a remote URL stay out of messages', async () => {
   assert.match(text, /https:\/\/github\.com\/group\/github\.git/)
   assert.doesNotMatch(text, /s3cr3t/)
 })
+
+// Claude Code checks a hook's own `result` against the tool's output schema (a string or
+// content blocks); `text` and `isError` are set by core, and a hook refuses with `deny`.
+test('watch_pipeline answers with a plain string result', async () => {
+  const mod = setup()
+  await mod.start()
+  const ran = await mod.raise('tool.call', {
+    tool: 'mcp__ci-pipeline-status__watch_pipeline',
+    url: 'https://gitlab.com/group/lib/-/pipelines/42',
+  })
+
+  assert.deepEqual(Object.keys(ran), ['result'])
+  assert.equal(typeof ran.result, 'string')
+  assert.match(ran.result, /^Watching pipeline #7 of group\/lib \(running\)/)
+})
+
+test('watch_pipeline refuses with deny when it cannot watch', async () => {
+  const mod = setup({ hasFolders: false })
+  await mod.start()
+  const ran = await mod.raise('tool.call', { tool: 'mcp__ci-pipeline-status__watch_pipeline', folder: '../missing' })
+
+  assert.deepEqual(ran, { deny: 'Cannot watch a pipeline: Folder not found: ../missing' })
+})
